@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:">
+  <title>Cherry</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+  <header>
+    <img src="/img/cherry.svg" alt="" width="30" height="30">
+    <h1>Cherry</h1>
+    <span id="dev-badge" class="badge" hidden>Development server</span>
+    <div id="account" class="account" hidden>
+      <div id="bench"></div>
+      <div id="username" class="label"></div>
+    </div>
+  </header>
+
+  <p id="message" class="message" role="alert" hidden></p>
+  <p id="notice" class="message notice" role="status" hidden></p>
+
+  <!-- First run, or changing the key -->
+  <main id="screen-key" class="screen setup" hidden>
+    <h2>Connect the Cherry app to your account.</h2>
+    <ol class="steps">
+      <li>Open Settings on getcherry.xyz.<br><button type="button" class="btn" data-method="OpenSite" data-arg="/settings">Open Cherry settings</button></li>
+      <li>Under Cherry app, click Create key.</li>
+      <li>Copy the key and paste it here.</li>
+    </ol>
+    <form id="key-form">
+      <label for="key-input" class="label">App key</label>
+      <div class="row">
+        <input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="ck_…">
+        <button type="button" class="btn" id="key-paste">Paste</button>
+      </div>
+      <button type="submit" class="btn primary wide" id="key-connect">Connect</button>
+      <button type="button" class="btn wide" id="key-cancel" hidden>Cancel</button>
+    </form>
+    <details>
+      <summary class="label">Advanced</summary>
+      <label for="key-server" class="label">Server</label>
+      <input id="key-server" class="server" type="url" spellcheck="false">
+    </details>
+  </main>
+
+  <!-- First run: the stats folder -->
+  <main id="screen-folder" class="screen setup" hidden>
+    <p id="connected" class="connected"></p>
+    <h2 id="found-title"></h2>
+    <p id="found-path" class="path-full"></p>
+    <div class="row">
+      <button type="button" class="btn primary" id="use-folder" data-method="FinishSetup">Use this folder</button>
+      <button type="button" class="btn" id="other-folder" data-method="BrowseFolder">Choose another</button>
+    </div>
+  </main>
+
+  <!-- Main window -->
+  <main id="screen-main" class="screen" hidden>
+    <section class="status">
+      <div class="row between">
+        <div class="row">
+          <span id="status-dot" class="dot" aria-hidden="true"></span>
+          <span id="status-text" role="status"></span>
+        </div>
+        <button type="button" class="btn small" id="status-action"></button>
+      </div>
+      <div id="status-folder" class="path"><span class="path-head"></span><span class="path-tail"></span></div>
+    </section>
+
+    <section aria-labelledby="days-label">
+      <div id="days-label" class="label">Send runs to</div>
+      <div id="day-choices" class="segmented" role="group" aria-labelledby="days-label"></div>
+      <div id="late" class="late" hidden>
+        <p id="late-text" class="label"></p>
+        <button type="button" class="btn small" id="late-button" data-method="StartNewDay"></button>
+      </div>
+      <div id="progress" class="progress"></div>
+      <div class="row between">
+        <div id="up-next-line"><span class="label">Up next</span> <span id="up-next"></span></div>
+        <button type="button" class="btn small" id="change-task" aria-expanded="false" aria-controls="tasks">Change task</button>
+      </div>
+      <ul id="tasks" class="tasks" hidden></ul>
+      <div id="armed" class="chip" hidden>
+        <span id="armed-text"></span>
+        <button type="button" class="btn small" data-method="DisarmTask" aria-label="Cancel the task change">✕</button>
+      </div>
+    </section>
+
+    <section aria-labelledby="session-label">
+      <h2 id="session-label" class="label">This session</h2>
+      <ul id="session" class="runs" aria-live="polite"></ul>
+      <p id="session-empty" class="label">Runs you play from now on show up here.</p>
+    </section>
+
+    <section id="waiting-section" aria-labelledby="waiting-label" hidden>
+      <div class="row between">
+        <h2 id="waiting-label" class="label"></h2>
+        <button type="button" class="btn small" id="send-all" data-method="SendAll">Send all</button>
+      </div>
+      <ul id="waiting" class="runs"></ul>
+    </section>
+  </main>
+
+  <!-- Settings -->
+  <main id="screen-settings" class="screen" hidden>
+    <div class="row">
+      <button type="button" class="btn small" id="back">Back</button>
+      <h2>Settings</h2>
+    </div>
+
+    <section>
+      <div class="label">App key</div>
+      <p><span id="set-key" class="mono"></span> <span id="set-connected"></span></p>
+      <div class="row">
+        <button type="button" class="btn small" id="change-key">Change key</button>
+        <button type="button" class="btn small" data-method="RemoveKey">Remove key</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="label">Stats folder</div>
+      <p id="set-folder" class="path-full"></p>
+      <p id="set-folder-how" class="label"></p>
+      <div class="row">
+        <button type="button" class="btn small" data-method="BrowseFolder">Browse</button>
+        <button type="button" class="btn small" data-method="FindFolder">Find automatically</button>
+      </div>
+    </section>
+
+    <section>
+      <fieldset>
+        <legend class="label">Sending</legend>
+        <label class="check"><input type="radio" name="mode" value="auto"> Automatic</label>
+        <label class="check"><input type="radio" name="mode" value="hotkey"> When I press a shortcut</label>
+      </fieldset>
+      <div id="shortcut" class="row" hidden>
+        <span class="label">Shortcut</span>
+        <span id="set-hotkey" class="mono"></span>
+        <button type="button" class="btn small" id="record">Record</button>
+      </div>
+      <p id="hotkey-error" class="error" hidden></p>
+    </section>
+
+    <section>
+      <label class="check"><input type="checkbox" id="set-sound" data-toggle="SetSound"> Sound</label>
+      <label class="check"><input type="checkbox" id="set-toasts" data-toggle="SetToasts"> Notifications</label>
+      <label class="check"><input type="checkbox" id="set-autostart" data-toggle="SetAutostart"> Start with Windows</label>
+    </section>
+
+    <section>
+      <div class="label">Advanced</div>
+      <label for="set-server" class="label">Server</label>
+      <div class="row">
+        <input id="set-server" class="server" type="url" spellcheck="false">
+        <button type="button" class="btn small" data-method="SetServer" data-arg="https://getcherry.xyz">Reset</button>
+      </div>
+      <div class="row between">
+        <button type="button" class="btn small" data-method="OpenLogFolder">Open log folder</button>
+        <span id="set-version" class="label"></span>
+      </div>
+    </section>
+  </main>
+
+  <footer id="footer" hidden>
+    <button type="button" class="btn" data-method="OpenSite" data-arg="/tracker">Open Cherry</button>
+    <button type="button" class="btn" id="open-settings">Settings</button>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
